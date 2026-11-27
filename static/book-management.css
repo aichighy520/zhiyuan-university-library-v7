@@ -1,0 +1,71 @@
+[hidden] { display: none !important; }
+.main-nav .nav-item { border: 0; background: transparent; white-space: nowrap; }
+.main-nav .nav-item.active { background: rgba(255,255,255,.10); }
+.main-nav .nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.management-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 6px 0 28px; }
+.management-kicker { margin: 0 0 10px; color: #927039; font-size: 12px; letter-spacing: 1px; }
+.management-heading h2 { margin: 0; color: var(--primary); font-size: 30px; }
+.management-description { margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.management-heading .auth-submit { white-space: nowrap; min-width: 130px; }
+.management-search { display: grid; grid-template-columns: 140px minmax(0,1fr) 120px; gap: 12px; padding: 20px; margin-bottom: 24px; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+.management-table-card { border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; box-shadow: 0 6px 24px rgba(20,53,44,.04); }
+.management-table-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 22px; }
+.management-table-heading h3 { margin: 0; color: var(--primary); font-size: 18px; }
+.management-table-scroll { overflow-x: auto; }
+.management-table { width: 100%; min-width: 850px; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.management-table th { padding: 14px 16px; text-align: left; background: #edf3ef; color: var(--primary); font-weight: 600; }
+.management-table td { padding: 16px; border-top: 1px solid #e8ece9; vertical-align: top; line-height: 1.7; overflow-wrap: anywhere; }
+.management-table th:nth-child(1) { width: 80px; }
+.management-table th:nth-child(2) { width: 29%; }
+.management-table th:nth-child(3) { width: 17%; }
+.management-table th:nth-child(4) { width: 18%; }
+.management-table th:nth-child(6) { width: 136px; }
+.management-table tbody tr:hover { background: #fcfcf8; }
+.management-book-title { color: var(--primary); font-weight: 600; }
+.management-isbn { display: block; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.borrow-tag { display: inline-block; margin-top: 7px; padding: 1px 7px; color: #8a6b33; background: var(--accent-soft); border-radius: 4px; font-size: 11px; font-weight: 400; }
+.row-actions { display: flex; gap: 7px; }
+.row-action { min-height: 32px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 5px; color: var(--primary); background: #fff; white-space: nowrap; font-size: 12px; }
+.row-action:hover { background: #edf3ef; border-color: #aac4b7; }
+.row-action.delete-action { color: var(--danger); border-color: #ebd1cc; }
+.row-action.delete-action:hover { background: #fbefec; }
+.row-action:focus-visible, .editor-secondary:focus-visible, .editor-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.management-table-card .pagination { margin: 0; padding: 22px; border-top: 1px solid var(--border); }
+.management-empty { padding: 45px !important; text-align: center; color: var(--muted); }
+.management-feedback { margin: 0; padding: 0 22px 16px; color: var(--danger); font-size: 13px; }
+.management-feedback:empty { display: none; }
+.management-footnote { margin-top: 18px; color: var(--muted); font-size: 12px; }
+.book-editor { width: min(730px,calc(100% - 24px)); max-height: calc(100dvh - 32px); border: 1px solid #dce3df; border-top: 4px solid var(--accent); border-radius: 14px; padding: 0; color: var(--text); background: #fff; box-shadow: var(--shadow); overflow: auto; }
+.book-editor::backdrop { background: rgba(8,31,24,.5); backdrop-filter: blur(3px); }
+.book-editor-heading { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--border); background: #fff; }
+.book-editor-heading h2 { margin: 0; color: var(--primary); font-size: 22px; }
+.book-editor-heading .management-kicker { margin-bottom: 7px; }
+.editor-close { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; background: #f8faf7; color: var(--muted); font-size: 24px; line-height: 1; }
+#book-editor-form { padding: 22px 28px 26px; }
+.editor-tip { margin: 0 0 20px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.book-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.wide-field { grid-column: 1/-1; }
+.required-mark { color: var(--danger); }
+.book-more-fields { margin-top: 24px; border-top: 1px dashed var(--border); padding-top: 18px; }
+.book-more-fields summary { color: var(--primary); font-size: 13px; cursor: pointer; }
+.book-more-fields .book-field-grid { margin: 20px 0; }
+.book-editor-actions, .notice-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.book-editor-actions { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--border); }
+.book-editor-actions .auth-submit { min-width: 140px; }
+.editor-secondary { min-height: 42px; padding: 9px 20px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--muted); }
+.editor-secondary:hover { background: #f5f7f4; }
+.editor-error { padding: 12px; margin: 20px 0 0; background: #fff2ee; border-radius: 6px; color: var(--danger); font-size: 13px; line-height: 1.7; }
+.notice-dialog p { white-space: pre-line; }
+.notice-actions > button { flex: 1; width: auto !important; }
+.danger-button { background: var(--danger) !important; }
+.book-editor button:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 700px) {
+    .management-heading { align-items: flex-start; gap: 14px; }
+    .management-heading h2 { font-size: 25px; }
+    .management-heading .auth-submit { min-width: auto; padding: 10px 13px; }
+    .management-search { grid-template-columns: 1fr; padding: 16px; }
+    .management-table-heading { padding: 18px 16px; flex-wrap: wrap; }
+    .book-field-grid { grid-template-columns: 1fr; }
+    .book-editor-heading { padding: 18px 20px; }
+    #book-editor-form { padding: 20px; }
+}

@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <meta name="description" content="Search the Zhiyuan University Library catalog.">
+    <title>Zhiyuan Library · Catalog</title>
+    <style>
+        :root {
+            --primary: #103d32;
+            --primary-light: #1f5b4d;
+            --accent: #c49a4a;
+            --accent-soft: #f4ead5;
+            --paper: #f8f6f0;
+            --surface: #ffffff;
+            --text: #24312d;
+            --muted: #6c7874;
+            --border: #dce3df;
+            --success: #2f7d5d;
+            --danger: #b65b4c;
+            --shadow: 0 18px 50px rgba(20, 53, 44, 0.10);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            color: var(--text);
+            font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+            background:
+                radial-gradient(circle at 9% 10%, rgba(196, 154, 74, 0.11), transparent 25rem),
+                var(--paper);
+        }
+
+        button, input, select { font: inherit; }
+        button { cursor: pointer; }
+        body.auth-open { overflow: hidden; }
+
+        .account-status {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            font-size: 13px;
+        }
+
+        .account-status[hidden], .auth-form[hidden], .administrator-entry[hidden] { display: none; }
+
+        #user-greeting {
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .auth-dialog, .notice-dialog {
+            width: min(448px, calc(100% - 32px));
+            max-height: calc(100dvh - 32px);
+            padding: 0;
+            border: 1px solid rgba(196, 154, 74, 0.28);
+            border-radius: 18px;
+            color: var(--text);
+            background: var(--surface);
+            box-shadow: 0 30px 90px rgba(7, 34, 25, 0.32);
+            overflow: auto;
+        }
+
+        .auth-dialog::backdrop {
+            background: rgba(8, 31, 24, 0.55);
+            backdrop-filter: blur(5px);
+        }
+
+        .notice-dialog::backdrop {
+            background: rgba(8, 31, 24, 0.40);
+        }
+
+        .auth-dialog[open], .notice-dialog[open] {
+            animation: dialog-appear 0.22s ease-out;
+        }
+
+        .auth-dialog-header {
+            position: relative;
+            padding: 30px 28px 28px;
+            overflow: hidden;
+            border-top: 4px solid var(--accent);
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), #28634f);
+            text-align: center;
+        }
+
+        .auth-dialog-header::after {
+            content: "";
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            right: -95px;
+            bottom: -95px;
+            border: 24px solid rgba(255, 255, 255, 0.04);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .administrator-entry {
+            position: absolute;
+            z-index: 1;
+            top: 14px;
+            right: 14px;
+            min-height: 32px;
+            padding: 6px 11px;
+            border: 1px solid rgba(230, 199, 125, 0.50);
+            border-radius: 6px;
+            color: #f0d69c;
+            background: rgba(255, 255, 255, 0.06);
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        .administrator-entry:hover { background: rgba(230, 199, 125, 0.15); }
+        .administrator-entry:disabled { opacity: 0.6; cursor: wait; }
+
+        .auth-mark {
+            width: 46px;
+            height: 46px;
+            margin: 0 auto 15px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(230, 199, 125, 0.65);
+            border-radius: 50%;
+            color: #e6c77d;
+            font: 700 22px Georgia, serif;
+        }
+
+        .auth-eyebrow {
+            margin: 0 0 9px;
+            color: #e6c77d;
+            font-size: 10px;
+            letter-spacing: 2px;
+        }
+
+        .auth-dialog-header h2 {
+            margin: 0 0 10px;
+            font: 600 25px Georgia, "Microsoft YaHei", serif;
+            letter-spacing: 1px;
+        }
+
+        .auth-subtitle {
+            margin: 0;
+            color: rgba(255, 255, 255, 0.76);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .auth-form { padding: 28px 30px; display: grid; gap: 20px; }
+        .auth-field { display: grid; gap: 8px; }
+        .auth-field label { color: var(--primary); font-size: 14px; }
+
+        .auth-input {
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            outline: none;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            background: #fcfdfb;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .auth-input::placeholder { color: #98a09a; font-size: 13px; }
+
+        .auth-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(196, 154, 74, 0.15);
+            background: #fff;
+        }
+
+        .auth-submit {
+            min-height: 48px;
+            padding: 10px 18px;
+            border: 0;
+            border-radius: 8px;
+            color: #fff;
+            background: var(--primary);
+            font-weight: 600;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .auth-submit:hover { background: var(--primary-light); transform: translateY(-1px); }
+
+        .auth-switch {
+            min-height: 40px;
+            padding: 10px;
+            border: 1px solid #e7ddc5;
+            border-radius: 8px;
+            color: #82612e;
+            background: var(--accent-soft);
+            font-size: 13px;
+        }
+
+        .auth-switch:hover { background: #ede0c3; }
+        .auth-form button:disabled { opacity: 0.6; cursor: wait; transform: none; }
+        .auth-form input:disabled { opacity: 0.75; }
+
+        .auth-submit:focus-visible, .auth-switch:focus-visible,
+        .account-button:focus-visible, .administrator-entry:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 3px;
+        }
+
+        .notice-dialog { width: min(340px, calc(100% - 32px)); padding: 28px; text-align: center; }
+
+        .notice-symbol {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 16px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            color: #927039;
+            background: var(--accent-soft);
+            font-size: 24px;
+        }
+
+        .notice-dialog[data-kind="success"] .notice-symbol { color: var(--success); background: #e7f3eb; }
+        .notice-dialog h2 { margin: 0 0 10px; font-size: 18px; color: var(--primary); }
+        .notice-dialog p { margin: 0 0 24px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+        .notice-dialog .auth-submit { width: 100%; min-height: 42px; }
+
+        @keyframes dialog-appear {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .auth-dialog[open], .notice-dialog[open] { animation: none; }
+        }
+
+        .top-strip {
+            height: 5px;
+            background: linear-gradient(90deg, var(--accent), #e3c47f, var(--accent));
+        }
+
+        .site-header {
+            color: #fff;
+            background: var(--primary);
+        }
+
+        .header-inner,
+        .nav-inner,
+        .page-shell {
+            width: min(1180px, calc(100% - 40px));
+            margin: 0 auto;
+        }
+
+        .header-inner {
+            min-height: 88px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-mark {
+            width: 48px;
+            height: 48px;
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+            font: 700 22px Georgia, serif;
+        }
+
+        .brand h1 {
+            margin: 0 0 4px;
+            font: 600 22px Georgia, "Microsoft YaHei", serif;
+            letter-spacing: 2px;
+        }
+
+        .brand p {
+            margin: 0;
+            color: rgba(255, 255, 255, 0.62);
+            font-size: 11px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 14px;
+        }
+
+        .header-link { color: rgba(255, 255, 255, 0.78); }
+
+        .account-button {
+            padding: 9px 17px;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 6px;
+            background: transparent;
+        }
+
+        .main-nav {
+            background: var(--primary-light);
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .nav-inner {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .nav-item {
+            padding: 14px 20px;
+            color: rgba(255, 255, 255, 0.78);
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .nav-item.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.10);
+            box-shadow: inset 0 -3px var(--accent);
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 58px 0 52px;
+            color: #fff;
+            background: linear-gradient(115deg, #153f35 0%, #256352 65%, #3e7564 100%);
+        }
+
+        .hero::after {
+            content: "LIBRARY";
+            position: absolute;
+            right: 3%;
+            bottom: -30px;
+            color: rgba(255, 255, 255, 0.04);
+            font: 700 120px Georgia, serif;
+            letter-spacing: 12px;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            width: min(940px, calc(100% - 40px));
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .hero-kicker {
+            color: #e6c77d;
+            font-size: 13px;
+            letter-spacing: 4px;
+        }
+
+        .hero h2 {
+            margin: 13px 0 10px;
+            font: 600 clamp(28px, 4vw, 42px) Georgia, "Microsoft YaHei", serif;
+            letter-spacing: 2px;
+        }
+
+        .hero-description {
+            margin: 0 0 30px;
+            color: rgba(255, 255, 255, 0.74);
+            font-size: 15px;
+        }
+
+        .search-panel {
+            padding: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 20px 50px rgba(2, 24, 17, 0.24);
+        }
+
+        .search-row {
+            display: grid;
+            grid-template-columns: 140px 1fr;
+            gap: 10px;
+        }
+
+        .field-select,
+        .keyword-input,
+        .category-select {
+            width: 100%;
+            height: 50px;
+            padding: 0 15px;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            outline: none;
+            background: #fff;
+        }
+
+        .keyword-input:focus,
+        .field-select:focus,
+        .category-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(196, 154, 74, 0.15);
+        }
+
+        .search-options {
+            margin-top: 10px;
+            display: grid;
+            grid-template-columns: 120px;
+            justify-content: end;
+            gap: 10px;
+        }
+
+        .search-tip {
+            display: flex;
+            align-items: center;
+            padding-left: 4px;
+            color: var(--muted);
+            font-size: 13px;
+            text-align: left;
+        }
+
+        .search-button {
+            min-height: 44px;
+            border: 0;
+            border-radius: 7px;
+            color: #fff;
+            background: var(--accent);
+            font-weight: 600;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .search-button:hover {
+            transform: translateY(-1px);
+            background: #b68939;
+        }
+
+        .page-shell { padding: 34px 0 56px; }
+
+        .notice-bar {
+            margin-bottom: 28px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid #e7ddc5;
+            border-radius: 8px;
+            color: #6a5a36;
+            background: #fffaf0;
+            font-size: 14px;
+        }
+
+        .notice-icon {
+            width: 24px;
+            height: 24px;
+            flex: 0 0 auto;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            color: #fff;
+            background: var(--accent);
+            font-size: 13px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 270px;
+            gap: 30px;
+        }
+
+        .section-heading {
+            min-height: 42px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-heading h3 {
+            position: relative;
+            margin: 0;
+            padding-bottom: 14px;
+            font: 600 21px Georgia, "Microsoft YaHei", serif;
+        }
+
+        .section-heading h3::after {
+            content: "";
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 52px;
+            height: 3px;
+            background: var(--accent);
+        }
+
+        .result-count {
+            padding-top: 3px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .book-list { display: grid; gap: 14px; }
+
+        .book-card {
+            min-height: 172px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 90px minmax(0, 1fr) auto;
+            gap: 20px;
+            align-items: center;
+            border: 1px solid #e5e9e6;
+            border-radius: 10px;
+            background: var(--surface);
+            box-shadow: 0 5px 18px rgba(24, 57, 48, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .book-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .book-details { min-width: 0; }
+
+        .borrow-status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-width: 96px;
+            padding: 9px 14px;
+            border: 1px solid transparent;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            white-space: nowrap;
+            cursor: default;
+            justify-self: end;
+        }
+
+        .borrow-status::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .borrow-status--available { color: #276448; background: #eaf4ed; border-color: #cce2d3; }
+        .borrow-status--borrowed { color: #806025; background: var(--accent-soft); border-color: #e7d6af; }
+        .borrow-status--unknown { color: #626d68; background: #f0f2ef; border-color: #dce3df; }
+
+        .book-cover {
+            width: 78px;
+            height: 112px;
+            padding: 10px 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 3px 7px 7px 3px;
+            color: rgba(255, 255, 255, 0.92);
+            box-shadow: 5px 7px 12px rgba(0, 0, 0, 0.15), inset 4px 0 rgba(255, 255, 255, 0.14);
+            text-align: center;
+            font: 600 13px/1.45 Georgia, "Microsoft YaHei", serif;
+            overflow: hidden;
+        }
+
+        .book-cover span {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 5;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+        }
+
+        .cover-blue { background: linear-gradient(145deg, #286187, #163b5c); }
+        .cover-navy { background: linear-gradient(145deg, #304c65, #192d42); }
+        .cover-gold { background: linear-gradient(145deg, #c39543, #7f5a1f); }
+        .cover-red { background: linear-gradient(145deg, #a95145, #652820); }
+        .cover-green { background: linear-gradient(145deg, #3f7459, #214435); }
+        .cover-purple { background: linear-gradient(145deg, #6f5a83, #3e2c52); }
+        .cover-orange { background: linear-gradient(145deg, #ca7842, #83401d); }
+        .cover-teal { background: linear-gradient(145deg, #358479, #1e504a); }
+
+        .book-title {
+            margin: 0 0 9px;
+            color: var(--primary);
+            font: 600 19px Georgia, "Microsoft YaHei", serif;
+            overflow-wrap: anywhere;
+        }
+
+        .book-meta {
+            margin: 5px 0;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .meta-label {
+            display: inline-block;
+            min-width: 48px;
+            color: #495853;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            margin-top: 24px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .pagination[hidden] { display: none; }
+
+        .pagination button {
+            min-width: 72px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--primary);
+            background: #fff;
+        }
+
+        .pagination button:disabled {
+            cursor: default;
+            opacity: 0.5;
+        }
+
+        .sidebar-card {
+            margin-bottom: 20px;
+            border: 1px solid #e3e8e5;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .sidebar-title {
+            margin: 0;
+            padding: 15px 18px;
+            color: #fff;
+            background: var(--primary);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .stats {
+            padding: 20px 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            text-align: center;
+        }
+
+        .stat + .stat { border-left: 1px solid var(--border); }
+        .stat strong { display: block; color: var(--primary); font: 600 25px Georgia, serif; }
+        .stat span { color: var(--muted); font-size: 12px; }
+
+        .category-list { margin: 0; padding: 8px 18px 12px; list-style: none; }
+
+        .category-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 11px 0;
+            border-bottom: 1px dashed #e4e8e6;
+            color: #4e5d58;
+            font-size: 13px;
+        }
+
+        .category-list li:last-child { border-bottom: 0; }
+        .category-list span { color: #9a7a3d; }
+
+        .hours {
+            padding: 16px 18px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.9;
+        }
+
+        .hours strong { color: var(--text); }
+
+        .empty-state {
+            padding: 70px 20px;
+            border: 1px dashed #cfd8d4;
+            border-radius: 10px;
+            color: var(--muted);
+            background: #fff;
+            text-align: center;
+        }
+
+        .empty-state strong {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text);
+            font-size: 18px;
+        }
+
+        .loading { opacity: 0.55; pointer-events: none; }
+
+        footer {
+            padding: 26px 20px;
+            color: rgba(255, 255, 255, 0.62);
+            background: #0d3028;
+            text-align: center;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 820px) {
+            .header-actions { display: none; }
+            .header-inner { justify-content: center; flex-direction: column; padding: 18px 0; gap: 12px; }
+            .hero { padding-top: 42px; }
+            .search-row, .search-options { grid-template-columns: 1fr; }
+            .search-tip { min-height: 34px; justify-content: center; }
+            .search-button { height: 48px; }
+            .content-grid { grid-template-columns: 1fr; }
+            .sidebar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        }
+
+        @media (max-width: 700px) {
+            .book-card { grid-template-columns: 90px minmax(0, 1fr); }
+            .borrow-status { grid-column: 2; justify-self: start; margin-top: -6px; }
+        }
+
+        @media (max-width: 560px) {
+            .header-inner, .page-shell { width: min(100% - 24px, 1180px); }
+            .brand h1 { font-size: 19px; }
+            .brand p { letter-spacing: 1.5px; }
+            .hero-content { width: min(100% - 24px, 940px); }
+            .book-card { grid-template-columns: 68px 1fr; gap: 14px; padding: 15px; }
+            .book-cover { width: 64px; height: 94px; font-size: 11px; }
+            .sidebar { grid-template-columns: 1fr; }
+            .auth-form { padding: 24px; }
+            .auth-dialog-header { padding: 24px; }
+            #user-greeting { max-width: 190px; }
+        }
+
+        @media (max-width: 360px) {
+            .administrator-entry:not([hidden]) + .auth-mark { margin-top: 24px; }
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='book-management.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='borrowing.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='rankings.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='reports.css') }}">
+</head>
+<body class="auth-open">
+    <div id="catalog-page" inert aria-hidden="true">
+    <div class="top-strip"></div>
+
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">Z</div>
+                <div>
+                    <h1>Zhiyuan University Library</h1>
+                    <p>Knowledge Source Library</p>
+                </div>
+            </div>
+            <div id="account-status" class="account-status" hidden>
+                <span id="user-greeting"></span>
+                <button id="logout-button" class="account-button" type="button">Sign out</button>
+            </div>
+        </div>
+    </header>
+
+    <nav class="main-nav" aria-label="Main navigation">
+        <div class="nav-inner">
+            <button id="resource-tab" class="nav-item active" type="button" aria-current="page">Catalog</button>
+            <button id="rankings-tab" class="nav-item" type="button">Rankings</button>
+            <button id="borrowing-tab" class="nav-item" type="button" hidden>My Loans</button>
+            <button id="management-tab" class="nav-item" type="button" hidden>Manage Books</button>
+            <button id="reports-tab" class="nav-item" type="button" hidden>Reports</button>
+        </div>
+    </nav>
+
+    <main id="resource-view">
+        <section class="hero">
+            <div class="hero-content">
+                <div class="hero-kicker">University Library</div>
+                <h2>Catalog</h2>
+                <p class="hero-description">Search by title, author, or ISBN</p>
+
+                <form id="search-form" class="search-panel">
+                    <div class="search-row">
+                        <select id="field" class="field-select" aria-label="Search field">
+                            <option value="all">All fields</option>
+                            <option value="title">Title</option>
+                            <option value="author">Author</option>
+                            <option value="isbn">ISBN</option>
+                        </select>
+                        <input
+                            id="keyword"
+                            class="keyword-input"
+                            type="search"
+                            placeholder="Enter a title, author, or ISBN"
+                            autocomplete="off"
+                            aria-label="Search keyword"
+                        >
+                    </div>
+                    <div class="search-options">
+                        <button class="search-button" type="submit">Search</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <div class="page-shell">
+            <div class="notice-bar">
+                <span class="notice-icon">i</span>
+                <span>Availability reflects recorded loans. Shelf locations are currently unavailable.</span>
+            </div>
+
+            <div class="content-grid">
+                <section>
+                    <div class="section-heading">
+                        <h3>Catalog Results</h3>
+                        <span id="result-count" class="result-count">Loading books…</span>
+                    </div>
+                    <div id="book-list" class="book-list" aria-live="polite"></div>
+                    <nav id="pagination" class="pagination" aria-label="Search results pages" hidden>
+                        <button id="prev-page" type="button">Previous</button>
+                        <span id="page-indicator"></span>
+                        <button id="next-page" type="button">Next</button>
+                    </nav>
+                </section>
+
+                <aside class="sidebar">
+                    <section class="sidebar-card">
+                        <h3 class="sidebar-title">Catalog Overview</h3>
+                        <div class="stats">
+                            <div class="stat">
+                                <strong id="catalog-total-count">{{ total_count }}</strong>
+                                <span>Books</span>
+                            </div>
+                            <div class="stat">
+                                <strong id="catalog-rated-count">{{ rated_count }}</strong>
+                                <span>Rated books</span>
+                            </div>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <main id="rankings-view" class="page-shell rankings-view" hidden aria-labelledby="rankings-title">
+        <div class="rankings-heading">
+            <div>
+                <p class="rankings-kicker">Zhiyuan Library · Rankings</p>
+                <h2 id="rankings-title" tabindex="-1">Book Rankings</h2>
+                <p id="rankings-description" class="rankings-description">Explore books ranked by rating, loans, or rating count.</p>
+            </div>
+            <button id="rankings-refresh" class="editor-secondary" type="button">Refresh rankings</button>
+        </div>
+        <div id="rankings-content" aria-live="polite" aria-busy="false"></div>
+        <p id="rankings-updated" class="rankings-updated"></p>
+    </main>
+
+    <main id="borrowing-view" class="page-shell borrowing-view" hidden>
+        <div class="borrowing-heading">
+            <div>
+                <p class="management-kicker">Zhiyuan Library · Reader Services</p>
+                <h2>My Loans</h2>
+                <p class="management-description">View your current loans, due dates, and borrowing history.</p>
+            </div>
+            <button id="borrowing-refresh" class="editor-secondary" type="button">Refresh loans</button>
+        </div>
+        <div class="notice-bar">
+            <span class="notice-icon" aria-hidden="true">i</span>
+            <span>Each loan lasts one calendar year. Your loan record shows the exact due date.</span>
+        </div>
+        <section class="borrowing-panel" aria-labelledby="borrowing-list-title">
+            <div class="borrowing-toolbar">
+                <div id="borrowing-filters" class="borrowing-filters" role="group" aria-label="Filter loans">
+                    <button class="borrowing-filter active" type="button" data-status="current" aria-pressed="true">Current loans</button>
+                    <button class="borrowing-filter" type="button" data-status="returned" aria-pressed="false">Returned loans</button>
+                    <button class="borrowing-filter" type="button" data-status="all" aria-pressed="false">All loans</button>
+                </div>
+                <span id="borrowing-count" class="result-count" aria-live="polite"></span>
+            </div>
+            <h3 id="borrowing-list-title" class="borrowing-list-title">Current loans</h3>
+            <p id="borrowing-feedback" class="borrowing-feedback" role="status"></p>
+            <div id="borrowing-list" class="borrowing-list" aria-live="polite"></div>
+            <nav id="borrowing-pagination" class="pagination" aria-label="My Loans pages" hidden>
+                <button id="borrowing-prev" type="button">Previous</button>
+                <span id="borrowing-page"></span>
+                <button id="borrowing-next" type="button">Next</button>
+            </nav>
+        </section>
+    </main>
+
+    <main id="management-view" class="page-shell management-view" hidden>
+        <div class="management-heading">
+            <div>
+                <p class="management-kicker">Zhiyuan Library · Administration</p>
+                <h2>Book Management</h2>
+                <p class="management-description">Add, edit, and manage catalog records.</p>
+            </div>
+            <button id="add-book" class="auth-submit" type="button">+ Add book</button>
+        </div>
+        <form id="management-search" class="management-search">
+            <select id="management-field" class="field-select" aria-label="Catalog management search field">
+                <option value="all">All fields</option>
+                <option value="title">Title</option>
+                <option value="author">Author</option>
+                <option value="isbn">ISBN</option>
+            </select>
+            <input id="management-keyword" class="keyword-input" type="search" maxlength="200"
+                   placeholder="Search books by title, author, or ISBN" aria-label="Catalog management search keyword">
+            <button class="auth-submit" type="submit">Search</button>
+        </form>
+        <section class="management-table-card" aria-label="Catalog management list">
+            <div class="management-table-heading">
+                <h3>Catalog</h3>
+                <span id="management-count" class="result-count" aria-live="polite">Choose a search field or enter a keyword.</span>
+            </div>
+            <p id="management-feedback" class="management-feedback" role="status"></p>
+            <div class="management-table-scroll">
+                <table class="management-table">
+                    <thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Author</th>
+                        <th scope="col">ISBN / ISBN13</th><th scope="col">Publisher</th><th scope="col">Actions</th></tr></thead>
+                    <tbody id="management-rows"></tbody>
+                </table>
+            </div>
+            <nav id="management-pagination" class="pagination" aria-label="Catalog management pages" hidden>
+                <button id="management-prev" type="button">Previous</button>
+                <span id="management-page"></span>
+                <button id="management-next" type="button">Next</button>
+            </nav>
+        </section>
+        <p class="management-footnote">Books with borrowing history are kept in the catalog.</p>
+    </main>
+
+    <main id="reports-view" class="page-shell reports-view" data-has-data="false" hidden>
+        <header class="reports-heading">
+            <div><h2 id="reports-title" tabindex="-1">Circulation Reports</h2>
+                <p id="reports-finding">Track circulation and overdue loans by copy.</p></div>
+            <div class="reports-refresh"><span id="reports-updated"></span>
+                <button id="reports-refresh" class="reports-button" type="button">Refresh reports</button></div>
+        </header>
+        <p id="reports-feedback" class="reports-feedback" role="status" aria-live="polite"></p>
+        <section class="reports-current" aria-label="Current collection and circulation overview">
+            <div><h2>On Loan</h2><p><strong id="reports-current-loans" class="reports-value">—</strong><span>copies</span></p></div>
+            <div><h2>Overdue</h2><p><strong id="reports-overdue-loans" class="reports-value">—</strong><span>copies</span></p><a href="#reports-overdue-title">View details</a></div>
+            <div><h2>Total Holdings</h2><p><strong id="reports-book-count" class="reports-value">—</strong><span>copies</span></p></div>
+            <div><h2>Registered Readers</h2><p><strong id="reports-reader-count" class="reports-value">—</strong><span>readers</span></p></div>
+        </section>
+        <form id="reports-filters" class="reports-filters">
+            <label>Ranking period<select id="reports-period"><option value="30d">Last 30 days</option><option value="7d">Last 7 days</option><option value="custom">Custom dates</option></select></label>
+            <div id="reports-custom-dates" class="reports-custom-dates" hidden>
+                <label>Start date<input id="reports-start" type="date"></label>
+                <label>End date<input id="reports-end" type="date"></label>
+            </div>
+            <button id="reports-apply" class="reports-button reports-primary" type="submit">Apply</button>
+            <p id="reports-period-totals">Circulation totals appear here after loading.</p>
+        </form>
+        <div class="reports-grid">
+            <section class="reports-panel reports-trend" aria-labelledby="reports-trend-title">
+                <div class="reports-panel-heading"><h2 id="reports-trend-title">Monthly Circulation</h2><span id="reports-month-window">Last 12 months through today</span></div>
+                <div id="reports-chart-legend" class="reports-chart-legend"></div>
+                <div id="reports-chart" class="reports-chart" aria-label="Monthly loans and returns"></div>
+                <details class="reports-month-data"><summary>View monthly data</summary>
+                    <table class="reports-month-table"><caption class="reports-sr-only">Monthly loan and return counts</caption><thead><tr><th scope="col">Month</th><th scope="col">Loans</th><th scope="col">Returns</th></tr></thead><tbody id="reports-month-rows"></tbody></table>
+                </details>
+            </section>
+            <section class="reports-panel reports-ranking" aria-labelledby="reports-books-title">
+                <div class="reports-panel-heading"><h2 id="reports-books-title">Popular Books</h2><span>Top 10</span></div>
+                <p class="reports-list-caption">Ranked by loans in the selected period</p>
+                <ol id="reports-popular-books" class="reports-ranking-list"><li class="reports-empty">Borrowed books appear here after loading.</li></ol>
+                <button id="reports-books-more" class="reports-text-button" type="button" aria-expanded="false" hidden>Show top 10 books</button>
+            </section>
+            <section class="reports-panel reports-ranking" aria-labelledby="reports-readers-title">
+                <div class="reports-panel-heading"><h2 id="reports-readers-title">Active Readers</h2><span>Top 10</span></div>
+                <p class="reports-list-caption">Ranked by loans in the selected period</p>
+                <ol id="reports-active-readers" class="reports-ranking-list"><li class="reports-empty">Readers with loans appear here after loading.</li></ol>
+                <button id="reports-readers-more" class="reports-text-button" type="button" aria-expanded="false" hidden>Show top 10 readers</button>
+            </section>
+        </div>
+        <section class="reports-panel reports-overdue" aria-labelledby="reports-overdue-title">
+            <div class="reports-panel-heading"><div><h2 id="reports-overdue-title" tabindex="-1">Overdue Loans</h2><p>Open loans past their due date, most overdue first.</p></div><span id="reports-overdue-count">Loading…</span></div>
+            <p id="reports-overdue-feedback" class="reports-feedback" role="status"></p>
+            <table class="reports-overdue-table"><caption class="reports-sr-only">Current overdue loans</caption>
+                <thead><tr><th scope="col">Book / Copy ID</th><th scope="col">Reader</th><th scope="col">Loan date</th><th scope="col">Due date</th><th scope="col">Days overdue</th></tr></thead>
+                <tbody id="reports-overdue-rows"><tr><td colspan="5" class="reports-empty">Current overdue loans appear here after loading.</td></tr></tbody>
+            </table>
+            <div class="reports-overdue-footer"><span id="reports-overdue-updated"></span>
+                <nav id="reports-overdue-pagination" aria-label="Overdue loan pages" hidden><button id="reports-overdue-prev" class="reports-button" type="button">Previous</button><span id="reports-overdue-page"></span><button id="reports-overdue-next" class="reports-button" type="button">Next</button></nav>
+            </div>
+        </section>
+        <p class="reports-footnote">Each copy is counted separately. Loan totals include returned books. Dates use Beijing time (UTC+8).</p>
+    </main>
+
+    <footer>
+        <div>Zhiyuan Library · Catalog</div>
+    </footer>
+    </div>
+
+    <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title" aria-describedby="auth-subtitle">
+        <div class="auth-dialog-header">
+            <button id="show-administrator" class="administrator-entry" type="button">Admin sign-in</button>
+            <div class="auth-mark" aria-hidden="true">Z</div>
+            <p class="auth-eyebrow">KNOWLEDGE SOURCE LIBRARY</p>
+            <h2 id="auth-title">Reader Sign-in</h2>
+            <p id="auth-subtitle" class="auth-subtitle">Sign in to Zhiyuan University Library.</p>
+        </div>
+
+        <form id="login-form" class="auth-form" novalidate>
+            <div class="auth-field">
+                <label for="login-phone">Phone number</label>
+                <input id="login-phone" name="phone" class="auth-input" type="tel" inputmode="numeric"
+                       autocomplete="username" placeholder="Enter an 11-digit phone number" required autofocus>
+            </div>
+            <div class="auth-field">
+                <label for="login-password">Password</label>
+                <input id="login-password" name="password" class="auth-input" type="password"
+                       autocomplete="current-password" placeholder="Enter your password" required>
+            </div>
+            <button id="login-submit" class="auth-submit" type="submit">Sign in</button>
+            <button id="show-register" class="auth-switch" type="button">Create an account</button>
+        </form>
+
+        <form id="register-form" class="auth-form" novalidate hidden>
+            <div class="auth-field">
+                <label for="register-nickname">Name</label>
+                <input id="register-nickname" name="nickname" class="auth-input" type="text"
+                       autocomplete="name" placeholder="Enter your name" required>
+            </div>
+            <div class="auth-field">
+                <label for="register-phone">Phone number</label>
+                <input id="register-phone" name="phone" class="auth-input" type="tel" inputmode="numeric"
+                       autocomplete="username" placeholder="Enter an 11-digit phone number" required>
+            </div>
+            <div class="auth-field">
+                <label for="register-password">Password</label>
+                <input id="register-password" name="password" class="auth-input" type="password"
+                       autocomplete="new-password" placeholder="Create a password" required>
+            </div>
+            <button id="register-submit" class="auth-submit" type="submit">Register</button>
+            <button id="show-login" class="auth-switch" type="button">Already have an account? Sign in</button>
+        </form>
+
+        <form id="administrator-form" class="auth-form" novalidate hidden>
+            <div class="auth-field">
+                <label for="administrator-account">Administrator account</label>
+                <input id="administrator-account" name="account" class="auth-input" type="text"
+                       autocomplete="username" placeholder="Enter your administrator account" required>
+            </div>
+            <div class="auth-field">
+                <label for="administrator-password">Administrator password</label>
+                <input id="administrator-password" name="password" class="auth-input" type="password"
+                       autocomplete="current-password" placeholder="Enter your administrator password" required>
+            </div>
+            <button id="administrator-submit" class="auth-submit" type="submit">Administrator Sign-in</button>
+            <button id="administrator-back" class="auth-switch" type="button">Back to reader sign-in</button>
+        </form>
+    </dialog>
+
+    <dialog id="book-editor" class="book-editor" aria-labelledby="book-editor-title" aria-describedby="book-editor-tip">
+        <div class="book-editor-heading">
+            <div><p class="management-kicker">Catalog Maintenance</p><h2 id="book-editor-title">Add book</h2></div>
+            <button id="book-editor-close" class="editor-close" type="button" aria-label="Close the book editor">×</button>
+        </div>
+        <form id="book-editor-form" novalidate>
+            <p id="book-editor-tip" class="editor-tip">Enter a title, an author, and at least one ISBN. The book ID is assigned automatically.</p>
+            <div class="book-field-grid">
+                <div class="auth-field wide-field"><label for="book-title">Title <span class="required-mark">*</span></label>
+                    <input id="book-title" name="title" class="auth-input" type="text" required></div>
+                <div class="auth-field"><label for="book-authors">Author <span class="required-mark">*</span></label>
+                    <input id="book-authors" name="authors" class="auth-input" type="text" required></div>
+                <div class="auth-field"><label for="book-publisher">Publisher</label>
+                    <input id="book-publisher" name="publisher" class="auth-input" type="text" placeholder="Optional"></div>
+                <div class="auth-field"><label for="book-isbn">ISBN</label>
+                    <input id="book-isbn" name="isbn" class="auth-input" type="text" placeholder="Keep leading zeros. Hyphens are accepted."></div>
+                <div class="auth-field"><label for="book-isbn13">ISBN13</label>
+                    <input id="book-isbn13" name="isbn13" class="auth-input" type="text" placeholder="Enter this field or ISBN"></div>
+                <div class="auth-field"><label for="book-publication-date">Publication date</label>
+                    <input id="book-publication-date" name="publication_date" class="auth-input" type="text" placeholder="YYYY-MM-DD or M/D/YYYY"></div>
+                <div class="auth-field"><label for="book-num-pages">Page count</label>
+                    <input id="book-num-pages" name="num_pages" class="auth-input" type="number" min="0" step="1" value="0"></div>
+            </div>
+            <details id="book-more-fields" class="book-more-fields">
+                <summary>More book details (optional)</summary>
+                <div class="book-field-grid">
+                    <div class="auth-field"><label for="book-language">Language code</label>
+                        <input id="book-language" name="language_code" class="auth-input" type="text" value="chi" placeholder="e.g. chi or eng"></div>
+                    <div class="auth-field"><label for="book-average-rating">Average rating (0–5)</label>
+                        <input id="book-average-rating" name="average_rating" class="auth-input" type="number" min="0" max="5" step="any" value="0"></div>
+                    <div class="auth-field"><label for="book-ratings-count">Rating count</label>
+                        <input id="book-ratings-count" name="ratings_count" class="auth-input" type="number" min="0" step="1" value="0"></div>
+                    <div class="auth-field"><label for="book-reviews-count">Review count</label>
+                        <input id="book-reviews-count" name="text_reviews_count" class="auth-input" type="number" min="0" step="1" value="0"></div>
+                </div>
+                <p class="editor-tip">Leave the rating at 0 if none is available. An unknown publication date can be left blank.</p>
+            </details>
+            <p id="book-editor-error" class="editor-error" role="alert" hidden></p>
+            <div class="book-editor-actions">
+                <button id="book-editor-cancel" class="editor-secondary" type="button">Cancel</button>
+                <button id="book-editor-save" class="auth-submit" type="submit">Save book</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="notice-dialog" class="notice-dialog" aria-labelledby="notice-title" aria-describedby="notice-message">
+        <div id="notice-symbol" class="notice-symbol" aria-hidden="true">!</div>
+        <h2 id="notice-title">Notice</h2>
+        <p id="notice-message" role="status"></p>
+        <div class="notice-actions">
+            <button id="notice-cancel" class="editor-secondary" type="button" hidden>Cancel</button>
+            <button id="notice-confirm" class="auth-submit" type="button">OK</button>
+        </div>
+    </dialog>
+
+    <script>
+        const authDialog = document.querySelector("#auth-dialog");
+        const noticeDialog = document.querySelector("#notice-dialog");
+        const catalogPage = document.querySelector("#catalog-page");
+        const loginForm = document.querySelector("#login-form");
+        const registerForm = document.querySelector("#register-form");
+        const administratorForm = document.querySelector("#administrator-form");
+        const administratorAccount = document.querySelector("#administrator-account");
+        const administratorPassword = document.querySelector("#administrator-password");
+        const showAdministrator = document.querySelector("#show-administrator");
+        const loginPhone = document.querySelector("#login-phone");
+        const loginPassword = document.querySelector("#login-password");
+        const registerNickname = document.querySelector("#register-nickname");
+        const registerPhone = document.querySelector("#register-phone");
+        const registerPassword = document.querySelector("#register-password");
+        const accountStatus = document.querySelector("#account-status");
+        const logoutButton = document.querySelector("#logout-button");
+        const noticeConfirm = document.querySelector("#notice-confirm");
+        let authBusy = false;
+        let administratorSignedIn = false;
+        let readerSignedIn = false;
+
+        // Switch views. Rankings handles its own routes; other views use the home URL.
+        function showLibraryView(view = "resource", { updateUrl = true } = {}) {
+            if ((["management", "reports"].includes(view) && !administratorSignedIn)
+                || (view === "borrowing" && !readerSignedIn)) view = "resource";
+            for (const name of ["resource", "management", "borrowing", "rankings", "reports"]) {
+                document.querySelector(`#${name}-view`).hidden = name !== view;
+                const tab = document.querySelector(`#${name}-tab`);
+                tab.classList.toggle("active", name === view);
+                if (name === view) tab.setAttribute("aria-current", "page");
+                else tab.removeAttribute("aria-current");
+            }
+            if (view !== "rankings") {
+                const viewTitles = { resource: "Catalog", management: "Book Management", borrowing: "My Loans", reports: "Circulation Reports" };
+                document.title = `Zhiyuan Library · ${viewTitles[view] || "Catalog"}`;
+                if (updateUrl) {
+                    if (location.pathname !== "/" || location.search) history.pushState({ libraryView: view }, "", "/");
+                    else history.replaceState({ libraryView: view }, "", "/");
+                }
+            }
+            window.Rankings?.onViewChange(view);
+            window.Reports?.onViewChange(view);
+        }
+        window.LibraryNavigation = { show: showLibraryView };
+
+        function setAuthMode(mode) {
+            const modes = {
+                login: {
+                    title: "Reader Sign-in",
+                    subtitle: "Sign in to Zhiyuan University Library.",
+                    focus: loginPhone,
+                },
+                register: {
+                    title: "Create a Reader Account",
+                    subtitle: "Set up your account to borrow books.",
+                    focus: registerNickname,
+                },
+                administrator: {
+                    title: "Administrator Sign-in",
+                    subtitle: "Sign in to manage the library catalog and view reports.",
+                    focus: administratorAccount,
+                },
+            };
+            loginForm.hidden = mode !== "login";
+            registerForm.hidden = mode !== "register";
+            administratorForm.hidden = mode !== "administrator";
+            showAdministrator.hidden = mode !== "login";
+            document.querySelector("#auth-title").textContent = modes[mode].title;
+            document.querySelector("#auth-subtitle").textContent = modes[mode].subtitle;
+            modes[mode].focus.focus();
+        }
+
+        function setAuthBusy(busy) {
+            authBusy = busy;
+            authDialog.setAttribute("aria-busy", String(busy));
+            authDialog.querySelectorAll("input, button").forEach((element) => {
+                element.disabled = busy;
+            });
+            document.querySelector("#login-submit").textContent = busy && !loginForm.hidden ? "Signing in…" : "Sign in";
+            document.querySelector("#register-submit").textContent = busy && !registerForm.hidden ? "Registering…" : "Register";
+            document.querySelector("#administrator-submit").textContent = busy && !administratorForm.hidden
+                ? "Signing in…" : "Administrator Sign-in";
+        }
+
+        function completeLogin(greeting, isAdministrator = false) {
+            administratorSignedIn = isAdministrator;
+            readerSignedIn = !isAdministrator;
+            window.BookManagement?.setAdministrator(isAdministrator);
+            window.Reports?.setAdministrator(isAdministrator);
+            window.Borrowing?.setReader(readerSignedIn);
+            showLibraryView("resource", { updateUrl: false });
+            document.querySelector("#user-greeting").textContent = greeting;
+            accountStatus.hidden = false;
+            loginPassword.value = "";
+            administratorPassword.value = "";
+            registerPassword.value = "";
+            catalogPage.inert = false;
+            catalogPage.removeAttribute("aria-hidden");
+            authDialog.close();
+            document.body.classList.remove("auth-open");
+            window.Rankings?.onLogin();
+            if (document.querySelector("#rankings-view").hidden) document.querySelector("#keyword").focus();
+            loadBooks(1);
+        }
+
+        function resetToLogin() {
+            administratorSignedIn = false;
+            readerSignedIn = false;
+            window.BookManagement?.setAdministrator(false);
+            window.Reports?.setAdministrator(false);
+            window.Borrowing?.setReader(false);
+            showLibraryView("resource", { updateUrl: false });
+            window.Rankings?.onLogout();
+            accountStatus.hidden = true;
+            document.querySelector("#user-greeting").textContent = "";
+            loginPassword.value = "";
+            administratorPassword.value = "";
+            document.body.classList.add("auth-open");
+            catalogPage.inert = true;
+            catalogPage.setAttribute("aria-hidden", "true");
+            setAuthMode("login");
+            if (!authDialog.open) authDialog.showModal();
+            loginPhone.focus();
+        }
+
+        function showNotice(message, success = false, options = {}) {
+            document.querySelector("#notice-message").textContent = message;
+            document.querySelector("#notice-title").textContent = options.title || (success ? "Success" : "Notice");
+            document.querySelector("#notice-symbol").textContent = success ? "✓" : "!";
+            noticeDialog.dataset.kind = success ? "success" : "error";
+            document.querySelector("#notice-cancel").hidden = !options.confirm;
+            noticeConfirm.textContent = options.confirmText || "OK";
+            noticeConfirm.classList.toggle("danger-button", Boolean(options.danger));
+            noticeDialog.returnValue = "";
+            return new Promise((resolve) => {
+                noticeDialog.addEventListener("close", () => resolve(noticeDialog.returnValue === "confirmed"), { once: true });
+                noticeDialog.showModal();
+                (options.confirm ? document.querySelector("#notice-cancel") : noticeConfirm).focus();
+            });
+        }
+
+        async function authRequest(path, data) {
+            let response;
+            try {
+                response = await fetch(path, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin",
+                    body: JSON.stringify(data),
+                });
+            } catch (error) {
+                throw new Error("Could not connect to the server. Try again shortly.");
+            }
+            let result;
+            try {
+                result = await response.json();
+            } catch (error) {
+                throw new Error("The service is temporarily unavailable. Try again shortly.");
+            }
+            if (!response.ok) throw new Error(result.error || "The request failed. Try again shortly.");
+            return result;
+        }
+
+        noticeConfirm.addEventListener("click", () => noticeDialog.close("confirmed"));
+        document.querySelector("#notice-cancel").addEventListener("click", () => noticeDialog.close("cancelled"));
+        // Keep the dialog open until sign-in succeeds, even if the user presses Escape.
+        authDialog.addEventListener("cancel", (event) => event.preventDefault());
+        document.querySelector("#show-register").addEventListener("click", () => {
+            if (authBusy) return;
+            registerPhone.value = loginPhone.value;
+            loginPassword.value = "";
+            setAuthMode("register");
+        });
+        document.querySelector("#show-login").addEventListener("click", () => {
+            if (authBusy) return;
+            loginPhone.value = registerPhone.value;
+            registerPassword.value = "";
+            setAuthMode("login");
+        });
+        showAdministrator.addEventListener("click", () => {
+            if (authBusy) return;
+            loginPassword.value = "";
+            administratorPassword.value = "";
+            setAuthMode("administrator");
+        });
+        document.querySelector("#administrator-back").addEventListener("click", () => {
+            if (authBusy) return;
+            administratorPassword.value = "";
+            setAuthMode("login");
+        });
+
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (authBusy) return;
+            const credentials = { phone: loginPhone.value, password: loginPassword.value };
+            setAuthBusy(true);
+            try {
+                const result = await authRequest("/api/auth/login", credentials);
+                completeLogin(`Welcome, ${result.user.nickname}`);
+            } catch (error) {
+                await showNotice(error.message);
+                setAuthBusy(false);
+                loginPassword.focus();
+            } finally {
+                setAuthBusy(false);
+            }
+        });
+
+        administratorForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (authBusy) return;
+            const credentials = {
+                account: administratorAccount.value,
+                password: administratorPassword.value,
+            };
+            setAuthBusy(true);
+            try {
+                const result = await authRequest("/api/auth/administrator/login", credentials);
+                completeLogin(`Administrator: ${result.administrator.account}`, true);
+            } catch (error) {
+                await showNotice(error.message);
+                setAuthBusy(false);
+                administratorPassword.focus();
+            } finally {
+                setAuthBusy(false);
+            }
+        });
+
+        registerForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (authBusy) return;
+            const registration = {
+                nickname: registerNickname.value,
+                phone: registerPhone.value,
+                password: registerPassword.value,
+            };
+            setAuthBusy(true);
+            try {
+                const result = await authRequest("/api/auth/register", registration);
+                await showNotice(result.message, true);
+                registerForm.reset();
+                loginForm.reset();
+                loginPhone.value = result.phone;
+                setAuthBusy(false);
+                setAuthMode("login");
+            } catch (error) {
+                await showNotice(error.message);
+                setAuthBusy(false);
+                registerPhone.focus();
+            } finally {
+                setAuthBusy(false);
+            }
+        });
+
+        logoutButton.addEventListener("click", async () => {
+            logoutButton.disabled = true;
+            try {
+                await authRequest("/api/auth/logout", {});
+                resetToLogin();
+            } catch (error) {
+                await showNotice(error.message);
+            } finally {
+                logoutButton.disabled = false;
+            }
+        });
+
+        authDialog.showModal();
+        loginPhone.focus();
+
+        const searchForm = document.querySelector("#search-form");
+        const bookList = document.querySelector("#book-list");
+        const resultCount = document.querySelector("#result-count");
+        const pagination = document.querySelector("#pagination");
+        const prevPage = document.querySelector("#prev-page");
+        const nextPage = document.querySelector("#next-page");
+        const pageIndicator = document.querySelector("#page-indicator");
+        const coverClasses = ["cover-blue", "cover-green", "cover-gold", "cover-red", "cover-teal"];
+        let currentPage = 1;
+        let requestId = 0;
+        let catalogBooks = new Map();
+
+        /** Escape dynamic content before inserting it into HTML. */
+        function escapeHtml(value) {
+            const element = document.createElement("div");
+            element.textContent = String(value);
+            return element.innerHTML;
+        }
+
+        function renderBooks(books) {
+            catalogBooks = new Map(books.map((book) => [book.id, book]));
+            if (books.length === 0) {
+                bookList.innerHTML = `
+                    <div class="empty-state">
+                        <strong>No matching books</strong>
+                        <span>Try a different keyword or search field.</span>
+                    </div>`;
+                return;
+            }
+
+            bookList.innerHTML = books.map((book) => {
+                const year = book.publication_date ? book.publication_date.slice(0, 4) : "Date unavailable";
+                const rating = book.average_rating === null
+                    ? "Unrated"
+                    : `${book.average_rating.toFixed(2)} / 5`;
+                const coverClass = coverClasses[book.id % coverClasses.length];
+                const statusKnown = typeof book.is_borrowed === "boolean";
+                const statusLabel = statusKnown ? (book.is_borrowed ? "On loan" : "Available") : "Status unavailable";
+                const statusClass = statusKnown ? (book.is_borrowed ? "borrowed" : "available") : "unknown";
+                return `
+                <article class="book-card">
+                    <div class="book-cover ${coverClass}">
+                        <span>${escapeHtml(book.title)}</span>
+                    </div>
+                    <div class="book-details">
+                        <h4 class="book-title">${escapeHtml(book.title)}</h4>
+                        <p class="book-meta"><span class="meta-label">ID</span>#${book.id}</p>
+                        <p class="book-meta"><span class="meta-label">Author</span>${escapeHtml(book.author)}</p>
+                        <p class="book-meta"><span class="meta-label">Published</span>${escapeHtml(book.publisher)} · ${year}</p>
+                        <p class="book-meta"><span class="meta-label">ISBN</span>${escapeHtml(book.isbn13)}</p>
+                        <p class="book-meta"><span class="meta-label">Rating</span>${rating}</p>
+                    </div>
+                    <div class="book-borrow-actions">
+                        <span class="borrow-status borrow-status--${statusClass}" aria-label="Loan status: ${statusLabel}">${statusLabel}</span>
+                        ${readerSignedIn && statusKnown && !book.is_borrowed ? `<button class="borrow-book-button" type="button" data-book-id="${book.id}" ${window.Borrowing?.isBusy() ? "disabled" : ""}>Borrow</button>` : ""}
+                    </div>
+                </article>
+            `;
+            }).join("");
+        }
+
+        async function loadBooks(page = 1) {
+            const thisRequest = ++requestId;
+            const params = new URLSearchParams({
+                keyword: document.querySelector("#keyword").value,
+                field: document.querySelector("#field").value,
+                page: String(page),
+            });
+
+            bookList.classList.add("loading");
+            resultCount.textContent = "Searching…";
+
+            try {
+                const response = await fetch(`/api/books?${params.toString()}`, { cache: "no-store" });
+                if (!response.ok) throw new Error("The catalog search failed.");
+
+                const data = await response.json();
+                if (thisRequest !== requestId) return;
+                currentPage = data.page;
+                renderBooks(data.items);
+                resultCount.textContent = `${data.total.toLocaleString("en-US")} ${data.total === 1 ? "book" : "books"} found${data.borrow_status_available === false ? " (loan status unavailable)" : ""}`;
+                pagination.hidden = data.pages <= 1;
+                pageIndicator.textContent = `Page ${data.page} of ${data.pages}`;
+                prevPage.disabled = data.page <= 1;
+                nextPage.disabled = data.page >= data.pages;
+            } catch (error) {
+                if (thisRequest !== requestId) return;
+                bookList.innerHTML = `
+                    <div class="empty-state">
+                        <strong>Catalog data is temporarily unavailable</strong>
+                        <span>Check that the library server is running and try again.</span>
+                    </div>`;
+                resultCount.textContent = "Could not load results";
+                pagination.hidden = true;
+            } finally {
+                if (thisRequest === requestId) bookList.classList.remove("loading");
+            }
+        }
+
+        searchForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            loadBooks(1);
+        });
+
+        prevPage.addEventListener("click", () => loadBooks(currentPage - 1));
+        nextPage.addEventListener("click", () => loadBooks(currentPage + 1));
+        bookList.addEventListener("click", (event) => {
+            const button = event.target.closest("button[data-book-id]");
+            if (!button || !readerSignedIn) return;
+            const book = catalogBooks.get(Number(button.dataset.bookId));
+            if (book && book.is_borrowed === false) window.Borrowing?.borrow(book);
+        });
+
+        loadBooks();
+    </script>
+    <script src="{{ url_for('static', filename='book-management.js') }}"></script>
+    <script src="{{ url_for('static', filename='borrowing.js') }}"></script>
+    <script src="{{ url_for('static', filename='rankings.js') }}"></script>
+    <script src="{{ url_for('static', filename='reports-charts.js') }}"></script>
+    <script src="{{ url_for('static', filename='reports.js') }}"></script>
+</body>
+</html>
